@@ -29,34 +29,35 @@ def get_file_path():
     if file_path.is_file() and file_path.suffix.lower() in allowed_extensions:
         return file_path
 
-def encode_file():
-    with open(get_file_path(), "rb") as file:
+def encode_file(file_path):
+    with open(file_path, "rb") as file:
         raw_bytes = file.read()
     
     encoded_string = base64.b64encode(raw_bytes).decode("utf-8")
     return encoded_string
 
-def get_prompt_content():
-    file_type = mimetypes.guess_type(get_file_path())[0]
+def get_prompt_content(file_path, encoded_string):
+    file_type = mimetypes.guess_type(file_path)[0]
     
-    prompt_content = f"data:{file_type};base64,{encode_file()}"
-    return prompt_content
+    image_data_url = f"data:{file_type};base64,{encoded_string}"
+    return image_data_url
 
-def get_response():
+def get_response(image_data_url):
     response = CLIENT.chat.completions.create(
         model="deepseek-v4.1-flash",
-        messages=[{"role": "system", "content": ""},
+        messages=[{"role": "system", "content": "Trascrivi esclusivamente il testo che vedi in ordine in un unico paragrafo, non interpretare, aggiungere, o togliere nulla, segna [non chiaro] dove non comprendi una cosa, ma lavora per comprendere TUTTO ciò che è nelle tue naturali possibilità"},
                   {"role": "user", "content": [
-                    {"type": "text", "text": "what do you see?"},
-                    {"type": "image_url", "image_url": {"url": get_prompt_content()}}
+                    {"type": "text", "text": "che cosa vedi?"},
+                    {"type": "image_url", "image_url": {"url": image_data_url}}
                     ]
                     }
                     ]
     )
 
-    return response
+    return response.choices[0].message.content
 
-get_file_path()
-encode_file()
-get_prompt_content()
-print(get_response().choices[0].message.content)
+def organize_in_md(response_text):
+    with open("output.md", "w", encoding="utf-8") as file:
+        file.write(response_text)
+
+organize_in_md(get_response(get_prompt_content(get_file_path(), encode_file(get_file_path()))))
