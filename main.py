@@ -23,9 +23,18 @@ CLIENT = OpenAI(
     },
     )
 
-file_path = Path(input("Enter file path: ").strip('\'"')).expanduser()
+def main():
+    f_path = Path(input("Enter file path: ").strip('\'"')).expanduser()
 
-def get_file_path():
+    file_to_encode = get_file_path(f_path)
+    encoded_file = encode_file(file_to_encode)
+    image_url = get_prompt_content(file_to_encode, encoded_file)
+    response_text = get_response(image_url)
+    organize_in_md(response_text)
+
+
+
+def get_file_path(file_path):
     if file_path.is_file() and file_path.suffix.lower() in allowed_extensions:
         return file_path
 
@@ -60,4 +69,5 @@ def organize_in_md(response_text):
     with open("output.md", "w", encoding="utf-8") as file:
         file.write(response_text)
 
-organize_in_md(get_response(get_prompt_content(get_file_path(), encode_file(get_file_path()))))
+if __name__ == '__main__':
+    main()
