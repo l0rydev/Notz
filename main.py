@@ -1,18 +1,15 @@
+from pathlib import Path
 import os
+import mimetypes
 import uuid
 import base64
 
 from openai import OpenAI
-
 from dotenv import load_dotenv
+
+ALLOWED_EXTENSIONS = [".png", ".jpg", ".jpeg"]
+
 load_dotenv()
-
-from pathlib import Path
-import mimetypes
-
-allowed_extensions = [".png", ".jpg", ".jpeg"]
-
-
 SESSION_ID = "ses_" + uuid.uuid4().hex
 CLIENT = OpenAI(
     api_key=os.getenv("OPENCODE_API_KEY"),
@@ -20,22 +17,22 @@ CLIENT = OpenAI(
     default_headers={
         "x-opencode-session": SESSION_ID,
         "User-Agent": "notz/1.0",
-    },
+    }
     )
 
 def main():
     f_path = Path(input("Enter file path: ").strip('\'"')).expanduser()
 
-    file_to_encode = get_file_path(f_path)
+    file_to_encode = check_file_path(f_path)
     encoded_file = encode_file(file_to_encode)
-    image_url = get_prompt_content(file_to_encode, encoded_file)
+    image_url = get_image_data_url(file_to_encode, encoded_file)
     response_text = get_response(image_url)
     organize_in_md(response_text)
 
 
 
-def get_file_path(file_path):
-    if file_path.is_file() and file_path.suffix.lower() in allowed_extensions:
+def check_file_path(file_path):
+    if file_path.is_file() and file_path.suffix.lower() in ALLOWED_EXTENSIONS:
         return file_path
 
 def encode_file(file_path):
@@ -45,7 +42,7 @@ def encode_file(file_path):
     encoded_string = base64.b64encode(raw_bytes).decode("utf-8")
     return encoded_string
 
-def get_prompt_content(file_path, encoded_string):
+def get_image_data_url(file_path, encoded_string):
     file_type = mimetypes.guess_type(file_path)[0]
     
     image_data_url = f"data:{file_type};base64,{encoded_string}"
